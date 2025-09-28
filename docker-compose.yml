@@ -1,0 +1,50 @@
+version: '3.8'
+
+x-spark_common: &spark_common ## using x intesad of z to afford abitrary rejection 4rm docker engine
+  build:
+    context: .
+    dockerfile: dockerfile
+  volumes:
+    - /c/Users/Chukwujindu/Documents/Allprojects/Unstructed:/opt/bitnami/spark/app
+    - /c/Users/Chukwujindu/Documents/Allprojects/Unstructed/jobs:/opt/bitnami/spark/jobs
+  command: bin/spark-class org.apache.spark.deploy.master.Worker spark://spark-master:7077
+  depends_on:
+    - spark-master
+
+  environment:
+    SPARK_MODE: Worker
+    SPARK_WORKER_CORES: 1
+    SPARK_WORKER_MEMORY: 1g
+    SPARK_MASTER_URL: spark://spark-master:7077
+    HADOOP_HOME: /opt/hadoop
+  networks:
+    - aws-unstructed-streams
+
+services:
+  spark-master:
+    build:
+      context: .
+      dockerfile: dockerfile
+    volumes:
+      - ${PWD}:/opt/bitnami/spark/app
+      - ${PWD}/jobs:/opt/bitnami/spark/jobs
+    command: bin/spark-class org.apache.spark.deploy.master.Master
+    ports:
+      - "9090:8080"
+      - "7077:7077"
+    environment:
+      - HADOOP_HOME=/opt/hadoop
+
+    restart: unless-stopped
+    
+    networks:
+      - aws-unstructed-streams
+
+  spark-worker-1:
+    <<:  *spark_common
+  spark-worker-2:
+    <<:  *spark_common
+
+networks:
+  aws-unstructed-streams:
+    
